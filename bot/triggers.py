@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import html
 import logging
 from datetime import datetime, timezone
 from typing import Any
@@ -448,6 +449,49 @@ class AutomationController:
                 status=status_code,
             )
 
+        async def index(_request: web.Request) -> web.Response:
+            tasks_html = "".join(
+                f"<li><code>{html.escape(name)}</code> — {html.escape(desc)}</li>"
+                for name, desc in sorted(self.registry.list_tasks().items())
+            )
+            targets_html = "".join(
+                f"<li><code>{html.escape(t)}</code> — "
+                f"<b>{html.escape(self.monitor.state.get_last_status(t) if self.monitor else 'UNKNOWN')}</b></li>"
+                for t in self.config.monitor_targets
+            ) or "<li>No monitor targets configured</li>"
+            today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            snapshots_today = len(self.workspace.load_history(today))
+            page = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Telegram Automation Bot</title>
+  <style>
+    body {{ font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }}
+    h1, h2 {{ color: #38bdf8; }}
+    .card {{ background: #1e293b; padding: 1rem 1.25rem; border-radius: 10px; margin-bottom: 1rem; }}
+    code {{ background: #334155; padding: 2px 6px; border-radius: 4px; }}
+  </style>
+</head>
+<body>
+  <h1>Telegram Automation Bot</h1>
+  <div class="card">
+    <p>Status: <b>Online</b> | Port: <code>{self.config.webhook_port}</code> | Work snapshots saved today ({today}): <b>{snapshots_today}</b></p>
+    <p>Endpoints: <code>GET /</code>, <code>GET /health</code>, <code>POST /trigger</code></p>
+  </div>
+  <div class="card">
+    <h2>Monitored Targets</h2>
+    <ul>{targets_html}</ul>
+  </div>
+  <div class="card">
+    <h2>Registered Tasks</h2>
+    <ul>{tasks_html}</ul>
+  </div>
+</body>
+</html>"""
+            return web.Response(text=page, content_type="text/html")
+
+        web_app.router.add_get("/", index)
         web_app.router.add_get("/health", health)
         web_app.router.add_post("/trigger", trigger)
         return web_app

@@ -92,7 +92,7 @@ class BotConfig:
     # Trigger 4: External webhook HTTP server
     webhook_enabled: bool = True
     webhook_host: str = "0.0.0.0"
-    webhook_port: int = 8080
+    webhook_port: int = 1234
     webhook_secret: str = ""
 
     # Network / service monitoring
@@ -151,7 +151,7 @@ class BotConfig:
             schedule_task=os.getenv("SCHEDULE_TASK", "monitor_changes").strip() or "monitor_changes",
             webhook_enabled=_parse_bool(os.getenv("WEBHOOK_ENABLED", "true"), default=True),
             webhook_host=os.getenv("WEBHOOK_HOST", "0.0.0.0").strip() or "0.0.0.0",
-            webhook_port=int(os.getenv("WEBHOOK_PORT", "8080").strip() or "8080"),
+            webhook_port=int(os.getenv("WEBHOOK_PORT", "1234").strip() or "1234"),
             webhook_secret=os.getenv("WEBHOOK_SECRET", "").strip(),
             monitor_targets=_parse_str_list(os.getenv("MONITOR_TARGETS", ""), lowercase=False),
             monitor_timeout_seconds=float(

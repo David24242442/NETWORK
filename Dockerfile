@@ -21,6 +21,6 @@ RUN mkdir -p /app/data \
 
 USER botuser
 
-EXPOSE 8080
+EXPOSE 1234
 
 CMD ["python", "-m", "bot.main"]
